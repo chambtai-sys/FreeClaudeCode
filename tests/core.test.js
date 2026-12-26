@@ -1,0 +1,22 @@
+import test from 'node:test';import assert from 'node:assert';
+import fs from 'node:fs';import os from 'node:os';import path from 'node:path';
+import {DemoProvider,OllamaProvider,OpenRouterProvider,GeminiProvider,createProvider,FREE_ROUTES} from '../core/providers.js';
+import {Agent,parseActions} from '../core/agent.js';
+import {unifiedDiff,diffStats} from '../core/diff.js';
+import {safeJoin,listFiles,writeFile,readFile} from '../core/workspace.js';
+import {Session,serializeSessions,parseSessions} from '../core/session.js';
+
+test('demo provider works offline',async()=>{const r=await new DemoProvider().chat([{role:'user',content:'hello'}]);assert.match(r,/demo/i);});
+test('free routes listed, no anthropic',()=>{assert.equal(FREE_ROUTES.length,4);assert.ok(!JSON.stringify(FREE_ROUTES).match(/anthropic/i));});
+test('ollama provider posts to local api',async()=>{let url;const p=new OllamaProvider({fetchFn:async u=>{url=u;return{ok:true,json:async()=>({message:{content:'hi'}})};}});assert.equal(await p.chat([]),'hi');assert.match(url,/11434/);});
+test('openrouter requires own key + sends bearer',async()=>{await assert.rejects(()=>new OpenRouterProvider().chat([]),/free OpenRouter/);
+ let h;const p=new OpenRouterProvider({apiKey:'k',fetchFn:async(u,o)=>{h=o.headers;return{ok:true,json:async()=>({choices:[{message:{content:'ok'}}]})};}});assert.equal(await p.chat([]),'ok');assert.equal(h.authorization,'Bearer k');});
+test('gemini requires own key',async()=>{await assert.rejects(()=>new GeminiProvider().chat([]),/free-tier/);});
+test('createProvider defaults demo',()=>assert.equal(createProvider().name,'demo'));
+test('parse actions',()=>{const a=parseActions('x\n```action\n{"type":"run_command","command":"npm test"}\n```');assert.equal(a[0].command,'npm test');});
+test('plan mode proposes no actions',async()=>{const agent=new Agent({provider:{chat:async()=>'```action\n{"type":"run_command","command":"rm -rf /"}\n```'},mode:'plan'});const r=await agent.send('do it');assert.equal(r.actions.length,0);});
+test('build mode edit gets diff + pending approval',async()=>{const agent=new Agent({provider:{chat:async()=>'```action\n{"type":"edit_file","path":"a.txt","content":"new\\n"}\n```'},readFileFn:()=>'old\n'});const r=await agent.send('edit');assert.equal(r.actions[0].status,'pending-approval');assert.match(r.actions[0].diff,/\+new/);});
+test('diff stats',()=>assert.deepEqual(diffStats(unifiedDiff('a\nb','a\nc') ),{added:1,removed:1}));
+test('workspace safe join blocks escape',()=>assert.throws(()=>safeJoin('/tmp/proj','../secret'),/escapes/));
+test('workspace list/read/write',()=>{const d=fs.mkdtempSync(path.join(os.tmpdir(),'fcc-'));writeFile(d,'src/a.txt','hello');assert.equal(readFile(d,'src/a.txt'),'hello');assert.ok(listFiles(d).some(f=>f.path==='src/a.txt'));});
+test('session roundtrip',()=>{const s=new Session();s.add('user','fix bug');const back=parseSessions(serializeSessions([s]));assert.equal(back[0].title,'fix bug');});

@@ -1,0 +1,18 @@
+<!doctype html><html><head><meta charset=utf-8><title>FreeClaudeCode</title><link rel=stylesheet href=styles.css></head>
+<body>
+<header><div class=logo>⌘ FreeClaudeCode</div><span class=badge>free routes · not affiliated with Anthropic</span>
+<select id=provider><option value=demo>Demo (offline)</option><option value=ollama>Ollama (local)</option><option value=openrouter>OpenRouter free</option><option value=gemini>Gemini free tier</option></select>
+<input id=apikey type=password placeholder="your free API key (if needed)"><input id=model placeholder="model (optional)">
+<button id=open>Open project</button></header>
+<main>
+<aside><h3>Project</h3><div id=root class=muted></div><ul id=files></ul><h3>Sessions</h3><ul id=sessions><li class=active>Current session</li></ul></aside>
+<section>
+<div id=chat></div>
+<div class=composer>
+<label><input type=radio name=mode value=plan> Plan</label>
+<label><input type=radio name=mode value=build checked> Build</label>
+<textarea id=input rows=3 placeholder="Ask FreeClaudeCode… (edits & commands need your approval)"></textarea>
+<button id=send>Send ⏎</button></div>
+<p class=honest>Honest scope: FreeClaudeCode does not bypass Claude Code's paywall or provide Anthropic access. It is a free coding agent using local Ollama, OpenRouter free models, Gemini free tier, or offline demo.</p>
+</section></main>
+<script src=app.js></script></body></html>
